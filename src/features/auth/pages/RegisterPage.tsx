@@ -1,3 +1,4 @@
+import { ApiError } from '../../../shared/api/http.ts'
 import { ErrorNotice } from '../../../shared/components/ErrorNotice.tsx'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
@@ -5,6 +6,7 @@ import { Link } from 'react-router-dom'
 import { errorMessage } from '../../../shared/errors/user-errors.ts'
 import { requestGuestImport } from '../../training/persistence/import-guest-training.ts'
 import { AuthLayout } from '../components/AuthLayout.tsx'
+import { ServerWakeNotice } from '../components/ServerWakeNotice.tsx'
 import { useAuth } from '../context/useAuth.ts'
 import {
   registerSchema,
@@ -25,9 +27,12 @@ export function RegisterPage() {
       if (auth.status === 'visitor') requestGuestImport()
       await auth.register(data)
     } catch (error) {
+      const isColdStartError =
+        error instanceof ApiError && [502, 503, 504].includes(error.status)
       setError('root', {
-        message:
-          errorMessage(error, 'No se pudo crear la cuenta'),
+        message: isColdStartError
+          ? 'Espera unos segundos mientras el servidor termina de encender y vuelve a intentarlo.'
+          : errorMessage(error, 'No se pudo crear la cuenta'),
       })
     }
   })
@@ -66,6 +71,7 @@ export function RegisterPage() {
           )}
         </label>
 
+        <ServerWakeNotice isSubmitting={isSubmitting} />
         <ErrorNotice error={errors.root?.message} />
 
         <button className="primary-button" disabled={isSubmitting}>
