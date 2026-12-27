@@ -14,21 +14,31 @@ export function resolveApiUrl(value: string, page: URL): URL {
   return api
 }
 
+const urlOrRootRelative = (value: string) => {
+  if (!/^(?:\/(?![\\/])|https?:\/\/)/i.test(value)) return false
+  const url = URL.parse(value, 'https://localhost')
+  return !!url && !url.username && !url.password && !url.search && !url.hash
+}
+
 const environmentSchema = z.object({
   VITE_API_URL: z.string().refine(
-    (value) => {
-      if (!/^(?:\/(?![\\/])|https?:\/\/)/i.test(value)) return false
-      const url = URL.parse(value, 'https://localhost')
-      return !!url && !url.username && !url.password && !url.search && !url.hash
-    },
+    urlOrRootRelative,
     'VITE_API_URL must be an HTTP(S) URL or root-relative path without credentials, query or fragment',
+  ),
+  VITE_WS_URL: z.string().optional().refine(
+    (value) => value === undefined || value === '' || urlOrRootRelative(value),
+    'VITE_WS_URL must be an HTTP(S) URL or root-relative path without credentials, query or fragment',
   ),
 })
 
 const parsedEnvironment = environmentSchema.parse({
   VITE_API_URL: import.meta.env.VITE_API_URL ?? '/api',
+  VITE_WS_URL: import.meta.env.VITE_WS_URL,
 })
 
-export const environment = {
+export const environment: { apiUrl: string; wsUrl?: string } = {
   apiUrl: parsedEnvironment.VITE_API_URL.replace(/\/+$/, ''),
+  wsUrl: parsedEnvironment.VITE_WS_URL
+    ? parsedEnvironment.VITE_WS_URL.replace(/\/+$/, '')
+    : undefined,
 }

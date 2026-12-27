@@ -8,7 +8,10 @@ import type {
 export type MultiplayerSocket = Socket<ServerToClientEvents, ClientToServerEvents>
 
 export function connectMultiplayer(accessToken: string): MultiplayerSocket {
-  const backendOrigin = resolveApiUrl(environment.apiUrl, new URL(window.location.href)).origin
+  const backendOrigin = resolveApiUrl(
+    environment.wsUrl || environment.apiUrl,
+    new URL(window.location.href),
+  ).origin
   return io(`${backendOrigin}/multiplayer`, {
     auth: { token: accessToken },
     transports: ['websocket'],
